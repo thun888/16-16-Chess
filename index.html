@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<title>16x16 随机移动模拟（实时显示）</title>
+<style>
+    body {
+        font-family: Arial;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #f7f7f7;
+    }
+    #board {
+        width: 480px;
+        height: 480px;
+        display: grid;
+        grid-template-columns: repeat(16, 1fr);
+        grid-template-rows: repeat(16, 1fr);
+        border: 3px solid #333;
+        margin-top: 20px;
+    }
+    .cell {
+        border: 1px solid #ddd;
+        position: relative;
+    }
+    .piece {
+        width: 90%;
+        height: 90%;
+        border-radius: 50%;
+        position: absolute;
+        top: 5%;
+        left: 5%;
+    }
+    .p1 { background: rgba(255, 0, 0, 0.85); }
+    .p2 { background: rgba(0, 0, 255, 0.85); }
+</style>
+</head>
+<body>
+
+<h2>16×16 棋子随机移动模拟（实时显示）</h2>
+<p id="info">正在初始化...</p>
+
+<div id="board"></div>
+
+<script>
+// ====================== 工具函数 ======================
+function encode(x, y) { return (x << 4) | y }
+function decode(state) { return [state >> 4, state & 0x0F] }
+
+// 将 (x, y) 转换为 DOM 索引
+// DOM 索引 = 行 * 16 + 列 = y * 16 + x
+function idxFromState(state) {
+    let [x, y] = decode(state)
+    return y * 16 + x
+}
+
+// 移动函数：0 上、1 下、2 左、3 右
+function move(state, direction) {
+    let [x, y] = decode(state)
+    if (direction === 0) y = (y - 1 + 16) % 16
+    else if (direction === 1) y = (y + 1) % 16
+    else if (direction === 2) x = (x - 1 + 16) % 16
+    else if (direction === 3) x = (x + 1) % 16
+    return encode(x, y)
+}
+
+// ====================== 棋盘初始化 ======================
+const board = document.getElementById("board")
+
+for (let i = 0; i < 256; i++) {
+    let cell = document.createElement("div")
+    cell.className = "cell"
+    board.appendChild(cell)
+}
+
+function clearPieces() {
+    document.querySelectorAll(".piece").forEach(p => p.remove())
+}
+
+function drawPiece(state, cls) {
+    let idx = idxFromState(state)
+    let cell = board.children[idx]
+    let piece = document.createElement("div")
+    piece.className = "piece " + cls
+    cell.appendChild(piece)
+}
+
+// ====================== 主模拟逻辑 ======================
+let totalRuns = 0
+let totalSteps = 0
+
+function simulateOne() {
+    clearPieces()
+
+    let state1 = encode(Math.floor(Math.random()*16), Math.floor(Math.random()*16))
+    let state2 = encode(Math.floor(Math.random()*16), Math.floor(Math.random()*16))
+
+    let steps = 0
+
+    function tick() {
+        clearPieces()
+
+        drawPiece(state1, "p1")
+        drawPiece(state2, "p2")
+
+        if (state1 === state2) {
+            totalRuns++
+            totalSteps += steps
+
+            document.getElementById("info").innerHTML =
+                `已完成次数: ${totalRuns} &nbsp;&nbsp; 平均步数: ${(totalSteps / totalRuns).toFixed(2)}`
+
+            setTimeout(simulateOne, 350)
+            return
+        }
+
+        state1 = move(state1, Math.floor(Math.random()*4))
+        state2 = move(state2, Math.floor(Math.random()*4))
+
+        steps++
+        setTimeout(tick, 80)
+    }
+
+    tick()
+}
+
+simulateOne()
+</script>
+
+</body>
+</html>
