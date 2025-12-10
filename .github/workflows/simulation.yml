@@ -27,7 +27,8 @@ jobs:
       timeout-minutes: 300 # 5 hours timeout
       run: |
         # Use -u for unbuffered output to ensure logs are captured even if interrupted
-        python -u run.py > simulation.log 2>&1
+        make main
+        ./main > simulation.log 2>&1
 
     - name: Upload logs
       if: always() # Execute even if the simulation times out or fails
